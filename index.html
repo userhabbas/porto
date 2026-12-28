@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alokasi Portofolio — 60 / 35 / 5</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Poppins', 'system-ui', 'sans-serif'] },
+          colors: {
+            canvas: '#F4F6F9',
+            surface: '#FFFFFF',
+            line: '#DFE4EC',
+            ink: '#15202B',
+            muted: '#5A6573',
+            vt: '#0F766E',
+            bond: '#1E4E8C',
+            btc: '#D97706',
+            danger: '#DC2626'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F6F9;
+      color: #15202B;
+      font-family: 'Poppins', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .track {
+      position: relative;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #E6EBF1;
+    }
+    .band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 9999px;
+      opacity: 0.28;
+    }
+    .target-mark {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      width: 2px;
+      background-color: #15202B;
+      transform: translateX(-50%);
+    }
+    .dot {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transform: translate(-50%, -50%);
+      transition: left 0.2s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-surface border-b border-line border-t-[3px] border-t-vt sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-ink leading-snug">Alokasi Portofolio</h1>
+        <p class="text-xs text-muted">60% World Index · 35% FR/RDPU/RDPT · 5% BTC · Rebalance 3 bln · Evaluasi 1 thn</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-export" type="button" class="px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:bg-[#F1F4F8] text-xs font-medium transition whitespace-nowrap">
+          Ekspor JSON
+        </button>
+        <button id="btn-import" type="button" class="px-2.5 py-1.5 rounded-lg border border-line bg-surface hover:bg-[#F1F4F8] text-xs font-medium transition whitespace-nowrap">
+          Impor JSON
+        </button>
+        <input id="file-import" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 pb-10 space-y-5">
+
+    <!-- Dynamic Alerts -->
+    <div id="alerts" class="space-y-2"></div>
+
+    <!-- 1. Saldo & Grafik Portofolio -->
+    <section class="bg-surface border border-line rounded-2xl p-4 sm:p-5 space-y-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base sm:text-[17px] font-semibold tracking-tight">Saldo &amp; Grafik Portofolio</h2>
+            <span id="basis-badge" class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#EAEEF3] text-muted">Basis: Modal Disetor</span>
+          </div>
+          <p class="text-xs text-muted mt-0.5">Target: 60% World Index (55–65%) · 35% OBLIGASI FR/RDPU/RDPT (30–40%) · 5% Bitcoin (0–6%)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold tabular-nums" id="total-display">Total: Rp0</span>
+        </div>
+      </div>
+
+      <!-- 3 Asset Cards + Doughnut Chart -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] border border-line space-y-0.5">
+            <div class="text-[11px] text-muted font-medium">World Index (VT)</div>
+            <div id="sum-vt" class="text-lg sm:text-xl font-semibold text-vt tabular-nums">Rp0</div>
+            <div class="text-[11px] text-muted">Target 60%</div>
+            <div id="pnl-vt" class="text-[10px] text-muted tabular-nums pt-1 border-t border-line/70">Modal: Rp0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] border border-line space-y-0.5">
+            <div class="text-[11px] text-muted font-medium">OBLIGASI FR/RDPU/RDPT</div>
+            <div id="sum-fr" class="text-lg sm:text-xl font-semibold text-bond tabular-nums">Rp0</div>
+            <div class="text-[11px] text-muted">Target 35%</div>
+            <div id="pnl-fr" class="text-[10px] text-muted tabular-nums pt-1 border-t border-line/70">Modal: Rp0</div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] border border-line space-y-0.5">
+            <div class="text-[11px] text-muted font-medium">Bitcoin (BTC)</div>
+            <div id="sum-btc" class="text-lg sm:text-xl font-semibold text-btc tabular-nums">Rp0</div>
+            <div class="text-[11px] text-muted">Target 5%</div>
+            <div id="pnl-btc" class="text-[10px] text-muted tabular-nums pt-1 border-t border-line/70">Modal: Rp0</div>
+          </div>
+        </div>
+
+        <div class="md:col-span-5 flex flex-col items-center">
+          <div class="relative w-full h-52">
+            <canvas id="portfolioChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="text-[11px] text-muted">Total</span>
+              <span id="donut-center" class="text-sm font-bold tabular-nums">Rp0</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap justify-center gap-3 mt-2 text-[11px] text-muted tabular-nums">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-vt"></span>World Index <strong id="leg-vt" class="text-ink font-medium">0%</strong></span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-bond"></span>OBLIGASI FR/RDPU/RDPT <strong id="leg-bond" class="text-ink font-medium">0%</strong></span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-btc"></span>Bitcoin <strong id="leg-btc" class="text-ink font-medium">0%</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Nilai Pasar Saat Ini (Opsional untuk Cek Rebalancing Asli) -->
+      <div class="bg-[#F8FAFC] border border-line rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-semibold text-ink">Nilai Pasar Saat Ini (untuk Cek Rebalancing)</h3>
+            <p class="text-[11px] text-muted">Isi saldo asli di aplikasi sekuritas/kripto Anda. Grafik &amp; status rebalancing otomatis mengikuti angka ini.</p>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px]">
+            <button id="btn-sync-market" type="button" class="text-vt font-medium hover:underline">Samakan dengan Modal</button>
+            <button id="btn-clear-market" type="button" class="text-muted hover:text-danger underline">Kosongkan</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="m-vt" class="block text-[10px] font-medium text-vt mb-1">Nilai Pasar World Index / VT (Rp)</label>
+            <input id="m-vt" type="number" min="0" step="any" placeholder="Otomatis pakai modal" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-vt/25 tabular-nums" />
+          </div>
+          <div>
+            <label for="m-fr" class="block text-[10px] font-medium text-bond mb-1">Nilai Pasar OBLIGASI FR/RDPU/RDPT (Rp)</label>
+            <input id="m-fr" type="number" min="0" step="any" placeholder="Otomatis pakai modal" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-bond/25 tabular-nums" />
+          </div>
+          <div>
+            <label for="m-btc" class="block text-[10px] font-medium text-btc mb-1">Nilai Pasar Bitcoin / BTC (Rp)</label>
+            <input id="m-btc" type="number" min="0" step="any" placeholder="Otomatis pakai modal" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-btc/25 tabular-nums" />
+          </div>
+        </div>
+        <div id="total-pnl-line" class="hidden text-[11px] pt-1 border-t border-line/70 tabular-nums"></div>
+      </div>
+
+      <!-- Tabel Status Alokasi & Rebalancing -->
+      <div class="overflow-x-auto pt-2 border-t border-line">
+        <table class="w-full text-left border-collapse text-[13px] sm:text-sm">
+          <thead>
+            <tr class="text-[11px] uppercase tracking-wider text-muted border-b border-line">
+              <th class="py-2 pr-2 font-medium">Aset</th>
+              <th class="py-2 px-2 font-medium w-28 hidden sm:table-cell">Posisi</th>
+              <th class="py-2 px-2 font-medium text-right">Aktual</th>
+              <th class="py-2 px-2 font-medium text-right">Target</th>
+              <th class="py-2 px-2 font-medium text-right">Selisih (Rp)</th>
+              <th class="py-2 pl-2 font-medium text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody id="alloc-table" class="divide-y divide-line/70 tabular-nums"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. Setoran & Catat Data Invest Tiap Bulan (CRUD) -->
+    <section id="entry-section" class="bg-surface border border-line rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-[17px] font-semibold tracking-tight">Setoran &amp; Catat Invest Bulanan</h2>
+          <p class="text-xs text-muted">Isi nominal setoran — rekomendasi otomatis mengarah ke aset yang paling jauh di bawah target.</p>
+        </div>
+        <button id="btn-clear-all" type="button" class="text-xs text-muted hover:text-danger underline">Hapus semua data</button>
+      </div>
+
+      <!-- Baris Rekomendasi Otomatis -->
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-[#F8FAFC] border border-line rounded-xl p-3.5 items-end">
+        <div class="sm:col-span-3">
+          <label for="in-month" class="block text-[11px] font-medium mb-1">Bulan</label>
+          <input id="in-month" type="month" class="w-full px-3.5 py-2.5 text-sm bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-vt/25" />
+        </div>
+        <div class="sm:col-span-6">
+          <label for="in-deposit" class="block text-[11px] font-medium mb-1">Nominal Setoran Bulan Ini (Rp)</label>
+          <input id="in-deposit" type="number" min="0" step="any" placeholder="0" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-white border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-vt/25 tabular-nums" />
+        </div>
+        <div class="sm:col-span-3">
+          <button id="btn-recommend" type="button" class="w-full py-2.5 px-3.5 rounded-lg border border-vt/30 bg-[#CCFBF1]/60 hover:bg-[#CCFBF1] text-vt text-sm font-semibold transition">
+            Hitung Rekomendasi
+          </button>
+        </div>
+      </div>
+
+      <p id="rec-hint" class="text-xs text-muted hidden"></p>
+
+      <!-- 3 Clean Inputs -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="f-vt" class="block text-[11px] font-medium mb-1 text-vt">World Index / VT (Rp)</label>
+          <input id="f-vt" type="number" min="0" step="any" placeholder="0" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-[#F8FAFC] border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-vt/25 tabular-nums" />
+        </div>
+        <div>
+          <label for="f-fr" class="block text-[11px] font-medium mb-1 text-bond">OBLIGASI FR/RDPU/RDPT (Rp)</label>
+          <input id="f-fr" type="number" min="0" step="any" placeholder="0" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-[#F8FAFC] border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-bond/25 tabular-nums" />
+        </div>
+        <div>
+          <label for="f-btc" class="block text-[11px] font-medium mb-1 text-btc">Bitcoin / BTC (Rp)</label>
+          <input id="f-btc" type="number" min="0" step="any" placeholder="0" class="w-full px-3.5 py-2.5 text-sm sm:text-[15px] bg-[#F8FAFC] border border-line rounded-lg focus:outline-none focus:ring-2 focus:ring-btc/25 tabular-nums" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span id="entry-total-preview" class="text-xs text-muted tabular-nums">Total input bulan ini: Rp0</span>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-edit" type="button" class="hidden px-4 py-2.5 rounded-lg border border-line bg-surface hover:bg-[#F1F4F8] text-sm font-medium text-muted transition">
+            Batal Edit
+          </button>
+          <button id="btn-save-entry" type="button" class="px-5 py-2.5 rounded-lg bg-vt text-white text-sm font-medium hover:bg-[#0D625B] transition">
+            Simpan ke Data Bulanan &amp; Perbarui Saldo
+          </button>
+        </div>
+      </div>
+
+      <!-- Riwayat Data Invest Tiap Bulan -->
+      <div class="pt-4 border-t border-line space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Riwayat Data Invest Tiap Bulan</h3>
+          <span id="history-count" class="text-[11px] text-muted tabular-nums">0 bulan tercatat</span>
+        </div>
+
+        <div id="history-chart-wrap" class="hidden">
+          <div class="relative h-56 w-full">
+            <canvas id="historyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[13px] sm:text-sm">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-muted border-b border-line">
+                <th class="py-2 pr-2 font-medium">Bulan</th>
+                <th class="py-2 px-2 font-medium text-right">World Index</th>
+                <th class="py-2 px-2 font-medium text-right">OBLIGASI FR/RDPU/RDPT</th>
+                <th class="py-2 px-2 font-medium text-right">Bitcoin</th>
+                <th class="py-2 px-2 font-medium text-right">Total</th>
+                <th class="py-2 pl-2 font-medium text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-table" class="divide-y divide-line/70 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="bg-surface border border-line rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="space-y-1.5">
+        <h3 id="confirm-title" class="text-base sm:text-[17px] font-semibold text-ink">Konfirmasi</h3>
+        <p id="confirm-msg" class="text-sm text-muted leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-lg border border-line bg-surface hover:bg-[#F1F4F8] text-sm font-medium text-ink transition">
+          Batal
+        </button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-lg bg-danger text-white text-sm font-medium hover:bg-[#B91C1C] transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-ink text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      if (window.Chart) {
+        Chart.defaults.font.family = "'Poppins', system-ui, sans-serif";
+        Chart.defaults.font.size = 12.5;
+        Chart.defaults.color = '#5A6573';
+      }
+
+      const STORAGE_KEY = 'alokasi_portofolio_market_v6';
+
+      const TARGET_CFG = {
+        vt: { target: 60, min: 55, max: 65 },
+        bond: { target: 35, min: 30, max: 40 },
+        btc: { target: 5, min: 0, max: 6 }
+      };
+
+      function emptyState() {
+        return {
+          market: { vt: '', fr: '', btc: '' },
+          history: [] // { id, month, vt, fr, btc }
+        };
+      }
+
+      let state = loadState();
+      let editingId = null;
+      let portfolioChart = null;
+      let historyChart = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return emptyState();
+          const p = JSON.parse(raw);
+          return Object.assign(emptyState(), {
+            market: Object.assign({ vt: '', fr: '', btc: '' }, p.market || {}),
+            history: Array.isArray(p.history) ? p.history : []
+          });
+        } catch (e) {
+          return emptyState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      function toNum(v) {
+        const n = parseFloat(v);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      }
+
+      function fmtRp(n) {
+        const r = Math.round(Number(n) || 0);
+        return (r < 0 ? '-' : '') + 'Rp' + Math.abs(r).toLocaleString('id-ID');
+      }
+
+      function fmtRpShort(n) {
+        const v = Number(n) || 0;
+        const abs = Math.abs(v);
+        const sign = v < 0 ? '-' : '';
+        if (abs >= 1e9) return sign + 'Rp' + (abs / 1e9).toFixed(2).replace('.', ',') + ' M';
+        if (abs >= 1e6) return sign + 'Rp' + (abs / 1e6).toFixed(1).replace('.', ',') + ' jt';
+        if (abs >= 1e3) return sign + 'Rp' + (abs / 1e3).toFixed(0) + ' rb';
+        return fmtRp(v);
+      }
+
+      function fmtPct(n) {
+        return (Number(n) || 0).toFixed(1).replace('.', ',') + '%';
+      }
+
+      function fmtMonthLabel(ym) {
+        if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return ym || '-';
+        const [y, m] = ym.split('-');
+        const names = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        return (names[parseInt(m, 10) - 1] || m) + ' ' + y;
+      }
+
+      function currentYearMonth() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      }
+
+      let toastTimer = null;
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'pointer-events-none');
+        el.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'pointer-events-none');
+          el.classList.remove('opacity-100');
+        }, 2600);
+      }
+
+      let confirmCallback = null;
+      function openConfirm({ title, message, confirmLabel, danger = true, onConfirm }) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-msg').textContent = message;
+        const okBtn = document.getElementById('confirm-ok');
+        okBtn.textContent = confirmLabel || 'Ya, Lanjutkan';
+        okBtn.className = danger
+          ? 'px-4 py-2 rounded-lg bg-danger text-white text-sm font-medium hover:bg-[#B91C1C] transition'
+          : 'px-4 py-2 rounded-lg bg-vt text-white text-sm font-medium hover:bg-[#0D625B] transition';
+        confirmCallback = onConfirm;
+        modal.classList.remove('hidden');
+        okBtn.focus();
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirm-modal').classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function getModalTotals() {
+        let vt = 0, fr = 0, btc = 0;
+        for (const r of state.history) {
+          vt += toNum(r.vt);
+          fr += toNum(r.fr);
+          btc += toNum(r.btc);
+        }
+        return { vt, fr, btc, total: vt + fr + btc };
+      }
+
+      function hasMarketInput() {
+        const m = state.market || {};
+        return String(m.vt ?? '').trim() !== '' || String(m.fr ?? '').trim() !== '' || String(m.btc ?? '').trim() !== '';
+      }
+
+      function getTotals() {
+        const modal = getModalTotals();
+        const useMarket = hasMarketInput();
+        const m = state.market || {};
+        const vt = useMarket ? (String(m.vt ?? '').trim() !== '' ? toNum(m.vt) : modal.vt) : modal.vt;
+        const fr = useMarket ? (String(m.fr ?? '').trim() !== '' ? toNum(m.fr) : modal.fr) : modal.fr;
+        const btc = useMarket ? (String(m.btc ?? '').trim() !== '' ? toNum(m.btc) : modal.btc) : modal.btc;
+        return { vt, fr, btc, total: vt + fr + btc, useMarket, modal };
+      }
+
+      function fmtPnlLine(current, cost, useMarket) {
+        if (!useMarket || cost <= 0) {
+          return `Modal: ${fmtRp(cost)}`;
+        }
+        const diff = current - cost;
+        const pct = (diff / cost) * 100;
+        const sign = diff > 0 ? '+' : '';
+        const cls = diff > 0 ? 'text-vt font-medium' : diff < 0 ? 'text-danger font-medium' : 'text-muted';
+        return `Modal: ${fmtRp(cost)} · <span class="${cls}">${sign}${fmtRp(diff)} (${sign}${fmtPct(pct)})</span>`;
+      }
+
+      // Greedy water-filling recommendation toward most-underweight asset (60 / 35 / 5)
+      function calcDeposit(vt, fr, btc, dep) {
+        const total = vt + fr + btc;
+        const newTotal = total + dep;
+        if (dep <= 0 || newTotal <= 0) return { vt: 0, fr: 0, btc: 0, btcBlocked: false };
+
+        const cur = [vt, fr, btc];
+        const targets = [TARGET_CFG.vt.target / 100, TARGET_CFG.bond.target / 100, TARGET_CFG.btc.target / 100];
+        const btcMaxAdd = Math.max(0, (TARGET_CFG.btc.max / 100) * newTotal - btc);
+        const btcBlocked = btcMaxAdd <= 0.5;
+        const alloc = [0, 0, 0];
+        const steps = 1000;
+        const chunk = dep / steps;
+
+        for (let s = 0; s < steps; s++) {
+          let best = -1;
+          let worst = Infinity;
+          for (let i = 0; i < 3; i++) {
+            if (i === 2 && alloc[2] + chunk > btcMaxAdd + 1e-6) continue;
+            const gap = (cur[i] + alloc[i]) / newTotal - targets[i];
+            if (gap < worst) {
+              worst = gap;
+              best = i;
+            }
+          }
+          if (best === -1) break;
+          alloc[best] += chunk;
+        }
+
+        const rVt = Math.round(alloc[0]);
+        const rBtc = Math.min(Math.round(alloc[2]), Math.floor(btcMaxAdd));
+        const rFr = Math.max(0, Math.round(dep - rVt - rBtc));
+        return { vt: rVt, fr: rFr, btc: rBtc, btcBlocked };
+      }
+
+      function isRebalMonth() {
+        const m = new Date().getMonth() + 1;
+        return m === 3 || m === 6 || m === 9 || m === 12;
+      }
+
+      function nextRebalMonthLabel() {
+        const d = new Date();
+        const m = d.getMonth() + 1;
+        const y = d.getFullYear();
+        const names = { 3: 'Maret', 6: 'Juni', 9: 'September', 12: 'Desember' };
+        if (isRebalMonth()) return `Bulan ini (${names[m]} ${y})`;
+        const next = [3, 6, 9, 12].find(q => q > m);
+        return next ? `${names[next]} ${y}` : `Maret ${y + 1}`;
+      }
+
+      function renderPortfolioChart(vt, fr, btc, total) {
+        const ctx = document.getElementById('portfolioChart');
+        if (!ctx || !window.Chart) return;
+        const hasData = total > 0;
+        const data = hasData ? [vt, fr, btc] : [1];
+        const bg = hasData ? ['#0F766E', '#1E4E8C', '#D97706'] : ['#E5EAF0'];
+        const labels = hasData ? ['World Index', 'OBLIGASI FR/RDPU/RDPT', 'Bitcoin'] : ['Kosong'];
+
+        document.getElementById('leg-vt').textContent = hasData ? fmtPct((vt / total) * 100) : '0%';
+        document.getElementById('leg-bond').textContent = hasData ? fmtPct((fr / total) * 100) : '0%';
+        document.getElementById('leg-btc').textContent = hasData ? fmtPct((btc / total) * 100) : '0%';
+
+        if (portfolioChart) {
+          portfolioChart.data.labels = labels;
+          portfolioChart.data.datasets[0].data = data;
+          portfolioChart.data.datasets[0].backgroundColor = bg;
+          portfolioChart.data.datasets[0].borderWidth = hasData ? 2 : 0;
+          portfolioChart.options.plugins.tooltip.enabled = hasData;
+          portfolioChart.update('none');
+        } else {
+          portfolioChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data,
+                backgroundColor: bg,
+                borderWidth: hasData ? 2 : 0,
+                borderColor: '#FFFFFF'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '66%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  enabled: hasData,
+                  callbacks: {
+                    label: (c) => {
+                      const values = c.dataset.data || [];
+                      const liveTotal = values.reduce((acc, x) => acc + (Number(x) || 0), 0);
+                      const v = Number(c.raw) || 0;
+                      const p = liveTotal > 0 ? (v / liveTotal) * 100 : 0;
+                      return ` ${c.label}: ${fmtRp(v)} (${fmtPct(p)})`;
+                    }
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function exitEditMode() {
+        editingId = null;
+        ['in-deposit', 'f-vt', 'f-fr', 'f-btc'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+        document.getElementById('in-month').value = currentYearMonth();
+        document.getElementById('btn-save-entry').textContent = 'Simpan ke Data Bulanan & Perbarui Saldo';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        document.getElementById('rec-hint').classList.add('hidden');
+        updateEntryPreview();
+      }
+
+      function renderHistory() {
+        const sorted = [...state.history].sort((a, b) => (a.month || '').localeCompare(b.month || ''));
+        document.getElementById('history-count').textContent = `${sorted.length} bulan tercatat`;
+
+        const tbody = document.getElementById('history-table');
+        if (sorted.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-muted">Belum ada data invest bulanan. Masukkan setoran di atas untuk memulai.</td></tr>';
+          document.getElementById('history-chart-wrap').classList.add('hidden');
+          return;
+        }
+
+        document.getElementById('history-chart-wrap').classList.remove('hidden');
+        tbody.innerHTML = sorted.slice().reverse().map(r => {
+          const rv = toNum(r.vt), rf = toNum(r.fr), rb = toNum(r.btc);
+          const tot = rv + rf + rb;
+          return `
+            <tr>
+              <td class="py-2 pr-2 font-medium whitespace-nowrap">${fmtMonthLabel(r.month)}</td>
+              <td class="py-2 px-2 text-right">${fmtRp(rv)}</td>
+              <td class="py-2 px-2 text-right">${fmtRp(rf)}</td>
+              <td class="py-2 px-2 text-right">${fmtRp(rb)}</td>
+              <td class="py-2 px-2 text-right font-semibold">${fmtRp(tot)}</td>
+              <td class="py-2 pl-2 text-right whitespace-nowrap space-x-2">
+                <button type="button" data-edit-id="${r.id}" class="text-[11px] text-vt hover:underline font-medium">Edit</button>
+                <button type="button" data-del-id="${r.id}" class="text-[11px] text-muted hover:text-danger underline">Hapus</button>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('[data-edit-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.editId;
+            const row = state.history.find(item => String(item.id) === String(id));
+            if (!row) return;
+            openConfirm({
+              title: `Edit data ${fmtMonthLabel(row.month)}?`,
+              message: 'Data bulan ini akan dimuat ke formulir untuk Anda ubah.',
+              confirmLabel: 'Ya, Edit',
+              danger: false,
+              onConfirm: () => {
+                editingId = row.id;
+                document.getElementById('in-month').value = row.month || currentYearMonth();
+                document.getElementById('f-vt').value = toNum(row.vt) || '';
+                document.getElementById('f-fr').value = toNum(row.fr) || '';
+                document.getElementById('f-btc').value = toNum(row.btc) || '';
+                document.getElementById('btn-save-entry').textContent = 'Perbarui Data Bulan Ini';
+                document.getElementById('btn-cancel-edit').classList.remove('hidden');
+                const hint = document.getElementById('rec-hint');
+                hint.classList.remove('hidden');
+                hint.textContent = `Mode Edit: Mengubah catatan ${fmtMonthLabel(row.month)}. Sesuaikan angka lalu klik Perbarui Data Bulan Ini.`;
+                updateEntryPreview();
+                document.getElementById('entry-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            });
+          });
+        });
+
+        tbody.querySelectorAll('[data-del-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delId;
+            const row = state.history.find(item => String(item.id) === String(id));
+            if (!row) return;
+            const rowTotal = toNum(row.vt) + toNum(row.fr) + toNum(row.btc);
+            openConfirm({
+              title: `Hapus data ${fmtMonthLabel(row.month)}?`,
+              message: `Catatan setoran bulan ${fmtMonthLabel(row.month)} sebesar ${fmtRp(rowTotal)} akan dihapus permanen. Saldo dan grafik akan dihitung ulang.`,
+              confirmLabel: 'Ya, Hapus',
+              danger: true,
+              onConfirm: () => {
+                if (editingId !== null && String(editingId) === String(id)) {
+                  exitEditMode();
+                }
+                state.history = state.history.filter(item => String(item.id) !== String(id));
+                saveState();
+                render();
+                toast('Catatan bulanan dihapus & saldo diperbarui.');
+              }
+            });
+          });
+        });
+
+        // Stacked bar chart
+        const ctx = document.getElementById('historyChart');
+        if (!ctx || !window.Chart) return;
+        const labels = sorted.map(r => fmtMonthLabel(r.month));
+        const dVt = sorted.map(r => toNum(r.vt));
+        const dFr = sorted.map(r => toNum(r.fr));
+        const dBtc = sorted.map(r => toNum(r.btc));
+
+        if (historyChart) {
+          historyChart.data.labels = labels;
+          historyChart.data.datasets[0].data = dVt;
+          historyChart.data.datasets[1].data = dFr;
+          historyChart.data.datasets[2].data = dBtc;
+          historyChart.update('none');
+        } else {
+          historyChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                { label: 'World Index', data: dVt, backgroundColor: '#0F766E', borderRadius: 4 },
+                { label: 'OBLIGASI FR/RDPU/RDPT', data: dFr, backgroundColor: '#1E4E8C', borderRadius: 4 },
+                { label: 'Bitcoin', data: dBtc, backgroundColor: '#D97706', borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { stacked: true, grid: { display: false } },
+                y: {
+                  stacked: true,
+                  beginAtZero: true,
+                  ticks: { callback: v => fmtRpShort(v) },
+                  grid: { color: '#E8EDF3' }
+                }
+              },
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: { label: c => ` ${c.dataset.label}: ${fmtRp(c.raw)}` }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function updateEntryPreview() {
+        const fv = toNum(document.getElementById('f-vt').value);
+        const ff = toNum(document.getElementById('f-fr').value);
+        const fb = toNum(document.getElementById('f-btc').value);
+        const sum = fv + ff + fb;
+        document.getElementById('entry-total-preview').textContent = `Total input bulan ini: ${fmtRp(sum)}`;
+      }
+
+      function render() {
+        const t = getTotals();
+
+        const badge = document.getElementById('basis-badge');
+        if (t.useMarket) {
+          badge.textContent = 'Basis: Nilai Pasar Saat Ini';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#CCFBF1] text-vt';
+        } else {
+          badge.textContent = 'Basis: Modal Disetor';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#EAEEF3] text-muted';
+        }
+
+        document.getElementById('total-display').textContent = `Total: ${fmtRp(t.total)}`;
+        document.getElementById('donut-center').textContent = fmtRpShort(t.total);
+        document.getElementById('sum-vt').textContent = fmtRp(t.vt);
+        document.getElementById('sum-fr').textContent = fmtRp(t.fr);
+        document.getElementById('sum-btc').textContent = fmtRp(t.btc);
+
+        document.getElementById('pnl-vt').innerHTML = fmtPnlLine(t.vt, t.modal.vt, t.useMarket);
+        document.getElementById('pnl-fr').innerHTML = fmtPnlLine(t.fr, t.modal.fr, t.useMarket);
+        document.getElementById('pnl-btc').innerHTML = fmtPnlLine(t.btc, t.modal.btc, t.useMarket);
+
+        const totalPnlEl = document.getElementById('total-pnl-line');
+        if (t.useMarket && t.modal.total > 0) {
+          const td = t.total - t.modal.total;
+          const tp = (td / t.modal.total) * 100;
+          const sign = td > 0 ? '+' : '';
+          const cls = td > 0 ? 'text-vt font-semibold' : td < 0 ? 'text-danger font-semibold' : 'text-ink font-medium';
+          totalPnlEl.classList.remove('hidden');
+          totalPnlEl.innerHTML = `Total Modal: <strong>${fmtRp(t.modal.total)}</strong> · Nilai Pasar: <strong>${fmtRp(t.total)}</strong> · Untung/Rugi: <span class="${cls}">${sign}${fmtRp(td)} (${sign}${fmtPct(tp)})</span>`;
+        } else {
+          totalPnlEl.classList.add('hidden');
+        }
+
+        const vtPct = t.total > 0 ? (t.vt / t.total) * 100 : 0;
+        const frPct = t.total > 0 ? (t.fr / t.total) * 100 : 0;
+        const btcPct = t.total > 0 ? (t.btc / t.total) * 100 : 0;
+
+        // Emergency BTC alert only
+        const alerts = [];
+        if (t.total > 0 && btcPct > 7) {
+          alerts.push(`<div class="px-3.5 py-2.5 rounded-xl bg-[#FEF2F2] border border-danger/30 text-danger text-xs"><strong>Darurat:</strong> Porsi Bitcoin (${fmtPct(btcPct)}) melewati 7%. Segera rebalancing ke target.</div>`);
+        }
+        document.getElementById('alerts').innerHTML = alerts.join('');
+
+        // Allocation Table
+        const rows = [
+          { name: 'World Index (VT)', color: '#0F766E', val: t.vt, pct: vtPct, t: TARGET_CFG.vt, scale: 100 },
+          { name: 'OBLIGASI FR/RDPU/RDPT', color: '#1E4E8C', val: t.fr, pct: frPct, t: TARGET_CFG.bond, scale: 100 },
+          { name: 'Bitcoin (BTC)', color: '#D97706', val: t.btc, pct: btcPct, t: TARGET_CFG.btc, scale: 15 }
+        ];
+
+        let anyOut = false;
+        document.getElementById('alloc-table').innerHTML = rows.map(r => {
+          const out = t.total > 0 && (r.pct < r.t.min || r.pct > r.t.max);
+          const emerg = t.total > 0 && r.name === 'Bitcoin (BTC)' && r.pct > 7;
+          if (out) anyOut = true;
+          const diff = (r.t.target / 100) * t.total - r.val;
+          const clamp = x => Math.max(0, Math.min(100, (x / r.scale) * 100));
+          const status = t.total === 0
+            ? '<span class="text-muted">—</span>'
+            : emerg
+              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FEE2E2] text-danger">Darurat</span>'
+              : out
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#FEF3C7] text-[#B45309]">Luar Batas</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#CCFBF1] text-vt">Aman</span>';
+          const diffText = t.total === 0
+            ? '—'
+            : diff > 0
+              ? `<span class="text-vt">+${fmtRp(diff)}</span>`
+              : diff < 0
+                ? `<span class="text-danger">${fmtRp(diff)}</span>`
+                : 'Rp0';
+          return `
+            <tr>
+              <td class="py-2.5 pr-2 font-medium">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background:${r.color}"></span>
+                  ${r.name}
+                </span>
+              </td>
+              <td class="py-2.5 px-2 hidden sm:table-cell">
+                <div class="track">
+                  <div class="band" style="left:${clamp(r.t.min)}%;width:${clamp(r.t.max) - clamp(r.t.min)}%;background:${r.color}"></div>
+                  <div class="target-mark" style="left:${clamp(r.t.target)}%"></div>
+                  <div class="dot" style="left:${clamp(r.pct)}%;background:${r.color}"></div>
+                </div>
+              </td>
+              <td class="py-2.5 px-2 text-right">${t.total > 0 ? fmtPct(r.pct) : '—'}</td>
+              <td class="py-2.5 px-2 text-right text-muted">${r.t.target}% <span class="text-[10px]">(${r.t.min}–${r.t.max}%)</span></td>
+              <td class="py-2.5 px-2 text-right">${diffText}</td>
+              <td class="py-2.5 pl-2 text-right">${status}</td>
+            </tr>`;
+        }).join('');
+
+
+
+        updateEntryPreview();
+        renderPortfolioChart(t.vt, t.fr, t.btc, t.total);
+        renderHistory();
+      }
+
+      function applyRecommendation() {
+        const dep = toNum(document.getElementById('in-deposit').value);
+        if (dep <= 0) {
+          toast('Isi nominal setoran bulan ini terlebih dahulu.');
+          return;
+        }
+        const t = getTotals();
+        const rec = calcDeposit(t.vt, t.fr, t.btc, dep);
+
+        document.getElementById('f-vt').value = rec.vt || '';
+        document.getElementById('f-fr').value = rec.fr || '';
+        document.getElementById('f-btc').value = rec.btc || '';
+
+        const hint = document.getElementById('rec-hint');
+        hint.classList.remove('hidden');
+        const notes = [`Rekomendasi otomatis diterapkan untuk setoran ${fmtRp(dep)} (target 60% / 35% / 5%).`];
+        if (rec.btcBlocked) notes.push(`Pembelian Bitcoin diblokir karena sudah mencapai batas atas ${TARGET_CFG.btc.max}%.`);
+        notes.push('Anda masih bisa ubah angkanya manual sebelum menekan Simpan.');
+        hint.textContent = notes.join(' ');
+        updateEntryPreview();
+      }
+
+      function bind() {
+        [['m-vt', 'vt'], ['m-fr', 'fr'], ['m-btc', 'btc']].forEach(([id, key]) => {
+          document.getElementById(id).addEventListener('input', e => {
+            if (!state.market) state.market = { vt: '', fr: '', btc: '' };
+            state.market[key] = e.target.value;
+            saveState();
+            render();
+          });
+        });
+
+        document.getElementById('btn-sync-market').addEventListener('click', () => {
+          openConfirm({
+            title: 'Samakan nilai pasar dengan modal?',
+            message: 'Nilai pasar saat ini pada ketiga aset akan diganti mengikuti total modal yang telah disetor.',
+            confirmLabel: 'Ya, Samakan',
+            danger: false,
+            onConfirm: () => {
+              const m = getModalTotals();
+              state.market = {
+                vt: m.vt > 0 ? String(m.vt) : '',
+                fr: m.fr > 0 ? String(m.fr) : '',
+                btc: m.btc > 0 ? String(m.btc) : ''
+              };
+              document.getElementById('m-vt').value = state.market.vt;
+              document.getElementById('m-fr').value = state.market.fr;
+              document.getElementById('m-btc').value = state.market.btc;
+              saveState();
+              render();
+              toast('Nilai pasar disamakan dengan total modal.');
+            }
+          });
+        });
+
+        document.getElementById('btn-clear-market').addEventListener('click', () => {
+          openConfirm({
+            title: 'Kosongkan nilai pasar saat ini?',
+            message: 'Ketiga kolom nilai pasar akan dikosongkan dan grafik serta tabel otomatis kembali memakai modal disetor.',
+            confirmLabel: 'Ya, Kosongkan',
+            danger: true,
+            onConfirm: () => {
+              state.market = { vt: '', fr: '', btc: '' };
+              document.getElementById('m-vt').value = '';
+              document.getElementById('m-fr').value = '';
+              document.getElementById('m-btc').value = '';
+              saveState();
+              render();
+              toast('Nilai pasar dikosongkan. Kembali memakai modal disetor.');
+            }
+          });
+        });
+
+        ['f-vt', 'f-fr', 'f-btc'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateEntryPreview);
+        });
+
+        document.getElementById('btn-recommend').addEventListener('click', applyRecommendation);
+
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => {
+          exitEditMode();
+          toast('Mode edit dibatalkan.');
+        });
+
+        document.getElementById('btn-save-entry').addEventListener('click', () => {
+          const month = document.getElementById('in-month').value || currentYearMonth();
+          const rv = toNum(document.getElementById('f-vt').value);
+          const rf = toNum(document.getElementById('f-fr').value);
+          const rb = toNum(document.getElementById('f-btc').value);
+          if (rv + rf + rb <= 0) {
+            toast('Isi minimal satu nominal aset sebelum menyimpan.');
+            return;
+          }
+
+          if (editingId !== null) {
+            const target = state.history.find(h => String(h.id) === String(editingId));
+            const duplicate = state.history.find(h => h.month === month && String(h.id) !== String(editingId));
+            openConfirm({
+              title: `Simpan perubahan ${fmtMonthLabel(month)}?`,
+              message: duplicate
+                ? `Bulan ${fmtMonthLabel(month)} sudah ada. Data ini akan digabung menjadi ${fmtRp(rv + rf + rb)} tambahan dan saldo akan diperbarui.`
+                : `Data bulan ${fmtMonthLabel(month)} akan diperbarui dengan total ${fmtRp(rv + rf + rb)}.`,
+              confirmLabel: 'Ya, Perbarui',
+              danger: false,
+              onConfirm: () => {
+                if (target) {
+                  if (duplicate) {
+                    duplicate.vt = toNum(duplicate.vt) + rv;
+                    duplicate.fr = toNum(duplicate.fr) + rf;
+                    duplicate.btc = toNum(duplicate.btc) + rb;
+                    state.history = state.history.filter(h => String(h.id) !== String(editingId));
+                    toast(`Data digabung ke ${fmtMonthLabel(month)}. Saldo & grafik diperbarui.`);
+                  } else {
+                    target.month = month;
+                    target.vt = rv;
+                    target.fr = rf;
+                    target.btc = rb;
+                    toast(`Data ${fmtMonthLabel(month)} diperbarui. Saldo & grafik ikut berubah.`);
+                  }
+                }
+                exitEditMode();
+                saveState();
+                render();
+              }
+            });
+            return;
+          }
+
+          const existing = state.history.find(h => h.month === month);
+          if (existing) {
+            existing.vt = toNum(existing.vt) + rv;
+            existing.fr = toNum(existing.fr) + rf;
+            existing.btc = toNum(existing.btc) + rb;
+          } else {
+            state.history.push({
+              id: Date.now() + Math.floor(Math.random() * 1000),
+              month, vt: rv, fr: rf, btc: rb
+            });
+          }
+
+          exitEditMode();
+          saveState();
+          render();
+          toast(`Invest ${fmtMonthLabel(month)} tersimpan. Saldo & grafik diperbarui.`);
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          openConfirm({
+            title: 'Hapus semua data setoran?',
+            message: 'Seluruh riwayat data invest bulanan dan nilai pasar saat ini akan dihapus permanen. Pastikan Anda sudah Ekspor JSON jika masih diperlukan.',
+            confirmLabel: 'Ya, Hapus Semua',
+            danger: true,
+            onConfirm: () => {
+              state = emptyState();
+              ['m-vt', 'm-fr', 'm-btc'].forEach(id => { document.getElementById(id).value = ''; });
+              exitEditMode();
+              saveState();
+              render();
+              toast('Semua data dikosongkan.');
+            }
+          });
+        });
+
+        // Confirm modal button & keyboard handlers
+        document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('confirm-ok').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+        document.getElementById('confirm-modal').addEventListener('click', e => {
+          if (e.target.id === 'confirm-modal') closeConfirm();
+        });
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape' && !document.getElementById('confirm-modal').classList.contains('hidden')) {
+            closeConfirm();
+          }
+        });
+
+        // Export JSON
+        document.getElementById('btn-export').addEventListener('click', () => {
+          const payload = {
+            app: 'alokasi-portofolio',
+            version: 6,
+            exportedAt: new Date().toISOString(),
+            data: state
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const dateStr = new Date().toISOString().slice(0, 10);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `alokasi-portofolio-${dateStr}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          toast('Cadangan JSON diunduh.');
+        });
+
+        // Import JSON (backward compatible with older backups)
+        const fileInput = document.getElementById('file-import');
+        document.getElementById('btn-import').addEventListener('click', () => {
+          fileInput.value = '';
+          fileInput.click();
+        });
+        fileInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              const incoming = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+              if (!incoming || typeof incoming !== 'object') throw new Error('Invalid JSON');
+              const normalizedHistory = Array.isArray(incoming.history)
+                ? incoming.history.map((h, i) => ({
+                    id: h.id || Date.now() + i,
+                    month: h.month || currentYearMonth(),
+                    vt: toNum(h.vt) + toNum(h.vwra),
+                    fr: toNum(h.fr) + toNum(h.rdpu) + toNum(h.bond),
+                    btc: toNum(h.btc)
+                  }))
+                : [];
+              state = {
+                market: Object.assign({ vt: '', fr: '', btc: '' }, incoming.market || {}),
+                history: normalizedHistory
+              };
+              document.getElementById('m-vt').value = state.market.vt;
+              document.getElementById('m-fr').value = state.market.fr;
+              document.getElementById('m-btc').value = state.market.btc;
+              saveState();
+              render();
+              toast('Data dari JSON berhasil dipulihkan.');
+            } catch (err) {
+              toast('Gagal membaca file JSON. Pastikan formatnya benar.');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+
+      document.getElementById('in-month').value = currentYearMonth();
+      document.getElementById('m-vt').value = (state.market && state.market.vt) || '';
+      document.getElementById('m-fr').value = (state.market && state.market.fr) || '';
+      document.getElementById('m-btc').value = (state.market && state.market.btc) || '';
+      bind();
+      render();
+    })();
+  </script>
+</body>
+</html>
